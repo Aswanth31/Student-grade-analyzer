@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Grade Analyzer</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand"><span class="brand-icon">SG</span> Student Grade Analyzer</div>
+        <span class="top-label">PYTHON MINI PROJECT</span>
+    </header>
+
+    <main class="container">
+        <section class="hero">
+            <div>
+                <p class="eyebrow">ACADEMIC PERFORMANCE TOOL</p>
+                <h1>Student Grade <span>Analyzer</span></h1>
+                <p class="subtitle">Enter student marks and instantly generate an academic performance report.</p>
+            </div>
+            <div class="hero-symbol">📊</div>
+        </section>
+
+        <section class="content-grid">
+            <div class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Student Details</h2>
+                        <p>Fill in the details and marks below.</p>
+                    </div>
+                    <span class="step">01 / INPUT</span>
+                </div>
+
+                {% if error %}
+                    <div class="alert">{{ error }}</div>
+                {% endif %}
+
+                <form method="POST" action="/">
+                    <div class="field-grid">
+                        <label class="field">
+                            <span>Student name</span>
+                            <input type="text" name="student_name" placeholder="Enter full name" required
+                                   value="{{ request.form.get('student_name', '') }}">
+                        </label>
+                        <label class="field">
+                            <span>Roll number</span>
+                            <input type="text" name="roll_number" placeholder="e.g. 23CS001" required
+                                   value="{{ request.form.get('roll_number', '') }}">
+                        </label>
+                    </div>
+
+                    <div class="marks-title">
+                        <div>
+                            <h3>Subject Marks</h3>
+                            <p>Enter a mark from 0 to 100 for each subject.</p>
+                        </div>
+                        <span class="max-mark">MAX 100 EACH</span>
+                    </div>
+
+                    <div class="subject-grid">
+                        {% for subject in ["Python", "Mathematics", "English", "Computer Science", "Database"] %}
+                        <label class="field">
+                            <span>{{ subject }}</span>
+                            <div class="mark-input">
+                                <input type="number" name="{{ subject }}" min="0" max="100" step="0.01"
+                                       placeholder="0 - 100" required
+                                       value="{{ request.form.get(subject, '') }}">
+                                <span>/ 100</span>
+                            </div>
+                        </label>
+                        {% endfor %}
+                    </div>
+
+                    <div class="form-actions">
+                        <button class="primary-btn" type="submit">Analyze Performance <span>→</span></button>
+                        <a class="reset-link" href="/">Clear form</a>
+                    </div>
+                </form>
+            </div>
+
+            <aside class="side-card">
+                <div class="side-icon">🎓</div>
+                <h3>How grading works</h3>
+                <p>Your grade is calculated from the overall percentage. You must score at least 35 in every subject to pass.</p>
+                <div class="grade-list">
+                    <div><span class="grade-pill green">A+</span><span>90–100%</span></div>
+                    <div><span class="grade-pill blue">A</span><span>80–89%</span></div>
+                    <div><span class="grade-pill purple">B</span><span>70–79%</span></div>
+                    <div><span class="grade-pill yellow">C</span><span>60–69%</span></div>
+                    <div><span class="grade-pill orange">D</span><span>50–59%</span></div>
+                    <div><span class="grade-pill red">F</span><span>Below 50%</span></div>
+                </div>
+                <div class="note">Note: Any subject mark below 35 results in FAIL.</div>
+            </aside>
+        </section>
+
+        {% if report %}
+        <section class="report panel" id="report">
+            <div class="panel-heading">
+                <div>
+                    <p class="eyebrow">ANALYSIS COMPLETE</p>
+                    <h2>Performance Report</h2>
+                    <p>{{ report.student_name }} · Roll No: {{ report.roll_number }}</p>
+                </div>
+                <span class="result-badge {{ 'pass' if report.result == 'PASS' else 'fail' }}">{{ report.result }}</span>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat"><span>Total Marks</span><strong>{{ "%.2f"|format(report.total) }}<small> / {{ report.maximum }}</small></strong></div>
+                <div class="stat"><span>Average</span><strong>{{ "%.2f"|format(report.average) }}<small> / 100</small></strong></div>
+                <div class="stat"><span>Percentage</span><strong>{{ "%.2f"|format(report.percentage) }}<small>%</small></strong></div>
+                <div class="stat"><span>Final Grade</span><strong>{{ report.grade }}</strong></div>
+            </div>
+
+            <h3 class="table-heading">Subject-wise Performance</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Subject</th><th>Marks</th><th>Status</th></tr></thead>
+                    <tbody>
+                    {% for subject, mark in report.marks.items() %}
+                        <tr>
+                            <td>{{ subject }}</td>
+                            <td>{{ "%.2f"|format(mark) }} / 100</td>
+                            <td><span class="subject-status {{ 'pass-text' if mark >= 35 else 'fail-text' }}">{{ 'PASS' if mark >= 35 else 'FAIL' }}</span></td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if report.failed_subjects %}
+                <p class="failure-note">Needs improvement in: {{ report.failed_subjects|join(", ") }}</p>
+            {% else %}
+                <p class="success-note">Excellent! The student has passed all subjects.</p>
+            {% endif %}
+            <button class="secondary-btn" onclick="window.print()">Print Report</button>
+        </section>
+        {% endif %}
+
+        <footer>Built with Python + Flask <span>·</span> Student Grade Analyzer</footer>
+    </main>
+</body>
+</html>
